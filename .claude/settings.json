@@ -19,7 +19,30 @@
       "mcp__claude_ai_Notion__notion-search",
       "mcp__claude_ai_Notion__notion-fetch",
       "mcp__miro__board_list_items",
-      "mcp__atlassian__getConfluencePage"
+      "mcp__atlassian__getConfluencePage",
+      "Bash(git status:*)",
+      "Bash(git log:*)",
+      "Bash(git diff:*)",
+      "Bash(git show:*)",
+      "Bash(git reflog:*)",
+      "Bash(git branch:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git push:*)",
+      "Bash(git pull:*)",
+      "Bash(git fetch:*)",
+      "Bash(git checkout:*)",
+      "Bash(git switch:*)",
+      "Bash(git restore:*)",
+      "Bash(git stash:*)",
+      "Bash(mise run:*)",
+      "Bash(mise install:*)",
+      "Bash(mise trust:*)",
+      "Bash(mise exec:*)",
+      "Bash(brew bundle:*)",
+      "Bash(brew install:*)",
+      "Bash(brew upgrade:*)",
+      "Bash(starship:*)"
     ]
   }
 }
