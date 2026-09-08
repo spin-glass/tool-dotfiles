@@ -29,6 +29,7 @@ link() {
 link ghostty/config    "$HOME/.config/ghostty/config"
 link herdr/config.toml "$HOME/.config/herdr/config.toml"
 link mise/config.toml  "$HOME/.config/mise/config.toml"
+link starship/starship.toml "$HOME/.config/starship.toml"
 link .zshrc            "$HOME/.zshrc"
 link .zprofile         "$HOME/.zprofile"
 link .tmux.conf        "$HOME/.tmux.conf"
