@@ -1,6 +1,6 @@
 [user]
 	name = Toshihiro Yamaguchi
-	email = toshihiro.engineer@gmail.com
+	email = 13065017+spin-glass@users.noreply.github.com
 [filter "lfs"]
 	required = true
 	clean = git-lfs clean -- %f
