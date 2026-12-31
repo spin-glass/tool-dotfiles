@@ -1,0 +1,16 @@
+# MacBook Pro（開発機）だけに入れるもの。共通は ../../Brewfile
+brew "freetype"
+brew "git-filter-repo"
+brew "libwebm"
+brew "pnpm"
+brew "qpdf"
+brew "ripgrep"
+brew "tree"
+brew "xcodegen"
+
+cask "android-commandlinetools"
+cask "android-platform-tools"
+cask "codexbar"
+cask "copilot-cli"
+cask "iterm2"
+cask "quarto"

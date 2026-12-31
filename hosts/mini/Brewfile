@@ -1,0 +1,16 @@
+# Mac mini（常時起動）だけに入れるもの。共通は ../../Brewfile
+brew "colima"
+brew "docker"
+brew "docker-compose"
+brew "dockutil"
+brew "dotnet"
+brew "jq"
+brew "ninja"
+brew "python@3.14"
+brew "r"
+brew "streamlink"
+
+cask "anki"
+cask "gemini"
+cask "shottr"
+cask "visual-studio-code"
