@@ -1,1 +1,2 @@
-# MacBook Pro（開発機）だけに張るリンク。今は無い
+# MacBook Pro（開発機）だけに張るリンク
+hosts/mbp/mise.local.toml     ~/.config/mise/config.local.toml
