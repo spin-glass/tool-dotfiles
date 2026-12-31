@@ -78,9 +78,28 @@ if command -v brew >/dev/null 2>&1; then
 $(brew bundle list --formula --cask --file="$f" 2>/dev/null)"
     done
   done
+  # Homebrew から定義が消えた formula は brew leaves に出ない。入れた時の記録（INSTALL_RECEIPT.json）から拾う。
+  gone=""
+  names="$(brew --cache 2>/dev/null)/api/formula_names.txt"
+  if [ -f "$names" ]; then
+    for d in "$(brew --cellar)"/*; do
+      [ -L "$d" ] && continue
+      grep -qsE '"installed_on_request": ?true' "$d"/*/INSTALL_RECEIPT.json || continue
+      grep -qsE '"tap": ?"homebrew/core"' "$d"/*/INSTALL_RECEIPT.json || continue
+      grep -qxF "${d##*/}" "$names" || gone="$gone
+${d##*/}"
+    done
+  fi
+  # Brewfile に書かないまま残すと決めたもの（hosts/<名札>/brew-keep.txt。1行に1つ、# は注釈）
+  keep=""
+  for root in $(roots); do
+    f="$root/hosts/$HOST/brew-keep.txt"
+    [ -f "$f" ] && keep="$keep
+$(sed 's/#.*//' "$f")"
+  done
   extra="$(comm -23 \
-    <({ brew leaves -r; brew list --cask -1; } 2>/dev/null | sed 's|.*/||' | sort -u) \
-    <(echo "$declared" | sed 's|.*/||' | sed '/^$/d' | sort -u))"
+    <({ brew leaves -r; brew list --cask -1; echo "$gone"; } 2>/dev/null | sed 's|.*/||' | sed '/^$/d' | sort -u) \
+    <({ echo "$declared"; echo "$keep"; } | sed 's|.*/||' | awk '{$1=$1};1' | sed '/^$/d' | sort -u))"
   [ -z "$extra" ] || say "brew宣言外" "$(echo "$extra" | one_line)"
 fi
 
