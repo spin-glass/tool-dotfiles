@@ -1,0 +1,110 @@
+#!/bin/bash
+# 宣言（このリポジトリと非公開の重ね）と実機のずれを、読み取りだけで調べる。何も変えない。
+# 問題が無ければ何も出さず終了コード 0。あれば「項目: 内容」を1行ずつ出して 1。名札が無ければ 2。
+# fetch もしない。origin との前後は、最後に fetch した時点の情報で見る。
+set -u
+here="$(cd "$(dirname "$0")" && pwd -P)"
+. "$here/lib.sh"
+load_host || exit $?
+
+export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_ENV_HINTS=1 HOMEBREW_NO_ANALYTICS=1
+PATH="/opt/homebrew/bin:$PATH"
+tab="$(printf '\t')"
+found=0
+say() {
+  echo "$1: $2"
+  found=1
+}
+one_line() { paste -sd' ' -; }
+
+# --- 1. リポジトリ：未コミットの変更、ブランチ、origin との前後、取り込みの間隔
+for root in $(roots); do
+  name="$(basename "$root")"
+  if ! git -C "$root" rev-parse --git-dir >/dev/null 2>&1; then
+    say "リポジトリ" "$name が git の管理下にない"
+    continue
+  fi
+  changed="$(git -C "$root" status --porcelain)"
+  if [ -n "$changed" ]; then
+    say "未コミット" "$name に $(echo "$changed" | wc -l | tr -d ' ') 件（$(echo "$changed" | cut -c4- | head -5 | one_line)）"
+  fi
+  branch="$(git -C "$root" branch --show-current)"
+  [ "$branch" = main ] || say "ブランチ" "$name が main ではない（${branch:-detached}）"
+  if ! up="$(git -C "$root" rev-parse --abbrev-ref --symbolic-full-name '@{u}' 2>/dev/null)"; then
+    say "origin" "$name に追跡先が無い"
+    continue
+  fi
+  ahead="$(git -C "$root" rev-list --count "$up..HEAD")"
+  behind="$(git -C "$root" rev-list --count "HEAD..$up")"
+  if [ "$ahead" != 0 ] && [ "$behind" != 0 ]; then
+    say "origin" "$name が分かれている（手元に $ahead 件、origin に $behind 件）"
+  elif [ "$ahead" != 0 ]; then
+    say "origin" "$name に push していないコミットが $ahead 件"
+  elif [ "$behind" != 0 ]; then
+    say "origin" "$name に取り込んでいないコミットが $behind 件"
+  fi
+  fetch_head="$(git -C "$root" rev-parse --git-path FETCH_HEAD)"
+  case "$fetch_head" in /*) ;; *) fetch_head="$root/$fetch_head" ;; esac
+  if [ -f "$fetch_head" ]; then
+    days=$((($(date +%s) - $(stat -f %m "$fetch_head")) / 86400))
+    [ "$days" -lt 7 ] || say "origin" "$name を $days 日取り込んでいない"
+  fi
+done
+
+# --- 2. リンク：欠け、向き、リンクのはずの場所にある実ファイル
+while IFS="$tab" read -r src dst; do
+  if [ ! -e "$src" ]; then
+    say "リンク" "元が無い: $src"
+  elif [ -L "$dst" ]; then
+    [ "$(readlink "$dst")" = "$src" ] || say "リンク" "向きが違う: $dst → $(readlink "$dst")"
+  elif [ -e "$dst" ]; then
+    say "リンク" "リンクのはずが実ファイル: $dst"
+  else
+    say "リンク" "無い: $dst"
+  fi
+done < <(manifest)
+
+# --- 3. Homebrew：Brewfile にあるのに入っていないもの、入っているのにどの Brewfile にも無いもの
+# 版は見ない（版上げは別の仕組みの担当）。入れることも消すこともしない。
+if command -v brew >/dev/null 2>&1; then
+  declared=""
+  for root in $(roots); do
+    for f in "$root/Brewfile" "$root/hosts/$HOST/Brewfile"; do
+      [ -f "$f" ] || continue
+      if ! out="$(brew bundle check --no-upgrade --verbose --file="$f" 2>&1)"; then
+        say "brew不足" "${f#"$HOME"/}: $(echo "$out" | grep '^→' | sed 's/^→ *//' | one_line)"
+      fi
+      declared="$declared
+$(brew bundle list --formula --cask --file="$f" 2>/dev/null)"
+    done
+  done
+  extra="$(comm -23 \
+    <({ brew leaves -r; brew list --cask -1; } 2>/dev/null | sed 's|.*/||' | sort -u) \
+    <(echo "$declared" | sed 's|.*/||' | sed '/^$/d' | sort -u))"
+  [ -z "$extra" ] || say "brew宣言外" "$(echo "$extra" | one_line)"
+fi
+
+# --- 4. mise：設定にあるのに入っていない道具
+if command -v mise >/dev/null 2>&1; then
+  missing="$(cd "$HOME" && mise ls --missing 2>/dev/null | awk '{print $1 "@" $2}' | one_line)"
+  [ -z "$missing" ] || say "mise不足" "$missing"
+fi
+
+# --- 5. 常駐：ほかの機の一覧（hosts/<名札>/services.txt）にだけある launchd のラベルが、この機で動いていないか
+mine=" "
+others=""
+for root in $(roots); do
+  for f in "$root"/hosts/*/services.txt; do
+    [ -f "$f" ] || continue
+    labels="$(grep -vE '^[[:space:]]*(#|$)' "$f" | awk '{print $1}' | one_line)"
+    if [ "$(basename "$(dirname "$f")")" = "$HOST" ]; then mine="$mine$labels "; else others="$others $labels"; fi
+  done
+done
+for label in $others; do
+  case "$mine" in *" $label "*) continue ;; esac
+  if launchctl print "gui/$(id -u)/$label" >/dev/null 2>&1; then
+    say "常駐" "$label はこの機（$HOST）の一覧に無いのに動いている"
+  fi
+done
+
+exit "$found"

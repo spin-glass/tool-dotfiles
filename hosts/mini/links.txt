@@ -1,0 +1,2 @@
+# Mac mini（常時起動）だけに張るリンク
+hosts/mini/mise.local.toml    ~/.config/mise/config.local.toml

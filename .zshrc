@@ -1,15 +1,11 @@
 
-# Kiro CLI pre block. Keep at the top of this file.
-[[ -f "${HOME}/Library/Application Support/kiro-cli/shell/zshrc.pre.zsh" ]] && builtin source "${HOME}/Library/Application Support/kiro-cli/shell/zshrc.pre.zsh"
-
-
+# Added by Kiro CLI
+case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) export PATH="${PATH:+$PATH:}$HOME/.local/bin" ;; esac
 
 # Ghostty shell integration
 if [[ -n "$GHOSTTY_RESOURCES_DIR" ]]; then
   source "$GHOSTTY_RESOURCES_DIR/shell-integration/zsh/ghostty-integration"
 fi
-
-
 
 # =============================================================================
 # Tools
@@ -48,6 +44,8 @@ add-zsh-hook chpwd _set_tab_title
 eval "$(starship init zsh)"
 eval "$(direnv hook zsh)"
 
+# この機だけの設定（リポジトリには入れない）
+[ -f "$HOME/.zshrc.local" ] && source "$HOME/.zshrc.local"
 
 # The following lines have been added by Docker Desktop to enable Docker CLI completions.
 fpath=(/Users/toshi/.docker/completions $fpath)
@@ -55,5 +53,12 @@ autoload -Uz compinit
 compinit
 # End of Docker CLI completions
 
-# Kiro CLI post block. Keep at the bottom of this file.
-[[ -f "${HOME}/Library/Application Support/kiro-cli/shell/zshrc.post.zsh" ]] && builtin source "${HOME}/Library/Application Support/kiro-cli/shell/zshrc.post.zsh"
+# Hermes Agent command
+export PATH="$HOME/.local/bin:$PATH"
+
+# >>> grok installer >>>
+export PATH="$HOME/.grok/bin:$PATH"
+fpath=(~/.grok/completions/zsh $fpath)
+autoload -Uz compinit && compinit -C
+if [[ -s ~/.grok/completions/zsh/_gork ]] && (( ${+functions[compdef]} )); then autoload -Uz _gork && compdef _gork gork; fi
+# <<< grok installer <<<

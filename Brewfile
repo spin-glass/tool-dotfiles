@@ -5,6 +5,24 @@ brew "starship"
 brew "direnv"
 brew "tmux"
 
+# どの機にも入っている道具。ここには「何が入っているか」だけを書く。
+# 版上げと固定（pin）は tool-mac-update の設定が正本なので、pin: true は書かない。
+# 機ごとの違いは hosts/<名札>/Brewfile に書く
+brew "chipmunk-physics"
+brew "cmake"
+brew "curl"
+brew "ffmpeg"
+brew "gemini-cli"
+brew "gh"
+brew "git-lfs"
+brew "glfw"
+brew "jpeg"
+brew "libwebsockets"
+brew "pkgconf"
+brew "python@3.12"
+brew "uv"
+brew "yt-dlp"
+
 # Apps
 cask "ghostty"
 cask "zed"

@@ -11,11 +11,15 @@ xcode-select --install
 # 1. Homebrew — run the official installer from https://brew.sh then, for the current shell:
 eval "$(/opt/homebrew/bin/brew shellenv)"
 
-# 2. Clone and install
-git clone https://github.com/spin-glass/dotfiles.git ~/dotfiles
-brew bundle --file ~/dotfiles/Brewfile   # mise, starship, direnv, tmux, Ghostty, Zed, Obsidian, Orca
+# 2. Clone, and name this machine (a folder name under hosts/: mbp or mini)
+git clone https://github.com/spin-glass/tool-dotfiles.git ~/dotfiles
+mkdir -p ~/.config/dotfiles && echo mbp > ~/.config/dotfiles/host
 
-# 3. Bootstrap mise config, then let mise do the rest
+# 3. Install what the Brewfiles declare (common, then this machine's)
+brew bundle --file ~/dotfiles/Brewfile
+brew bundle --file ~/dotfiles/hosts/$(cat ~/.config/dotfiles/host)/Brewfile
+
+# 4. Bootstrap mise config, then let mise do the rest
 mkdir -p ~/.config/mise && ln -sf ~/dotfiles/mise/config.toml ~/.config/mise/config.toml
 mise trust ~/dotfiles/mise/config.toml
 mise run setup                           # symlink all configs (backs up existing), TPM
@@ -32,14 +36,51 @@ Orca ships from the non-official `stablyai/orca` tap, so the Brewfile grants
 Homebrew tap trust for that one cask (not the whole tap). `brew bundle` applies
 it — no separate `brew trust` step.
 
-## Kiro CLI
+## 複数の Mac で使う
 
-`.zshrc` と `.zprofile` は Kiro CLI の pre/post ブロックを含むが、本体は brew
-でも mise でも管理していない（公式インストーラが `~/.local/bin/kiro-cli` に
-直接置く方式のため）。新規マシンでは https://kiro.dev から別途インストールする。
+役割の違う Mac（開発用の MacBook Pro と、常時起動の Mac mini）で同じリポジトリを使う。
+共通の設定はリポジトリの直下に、その機だけの設定は `hosts/<名札>/` に置く。
 
-未導入でもフック側が `[ -x ~/.local/bin/kiro-cli ]` で存在を確認するため、
-シェル起動は壊れない。コマンド名は `kiro` ではなく `kiro-cli`。
+- **名札**: 各機に `~/.config/dotfiles/host` を1回だけ置く（中身は `mbp` か `mini`）。
+  ホスト名では見分けない。名札が無いと `mise run setup` と `mise run doctor` は止まり、作り方を1行出す。
+- **リンク**: `links.txt`（共通）と `hosts/<名札>/links.txt`（機別）に「元 先」を書く。
+  `mise run setup` がそのとおりに張る。
+- **Homebrew**: `Brewfile`（共通）と `hosts/<名札>/Brewfile`（機別）には「何が入っているか」だけを書く。
+  版上げと固定（pin）は tool-mac-update の設定が正本なので、`pin: true` は書かない。
+  既に使っている機で入れるときは `brew bundle install --no-upgrade --file <Brewfile>`（付けないと版上げもする）。
+- **この機だけの設定**: `~/.zshrc.local` と `~/.gitconfig.local` があれば読む（リポジトリには入れない）。
+  `gh auth setup-git` が足す credential の設定は `~/.gitconfig.local` に置く。
+- **公開できない設定**: `~/dotfiles-private`（非公開リポジトリ）があれば、同じ形の
+  `links.txt`・`hosts/<名札>/links.txt`・`Brewfile`・`hosts/<名札>/services.txt` を重ねて読み、
+  `setup.sh` があれば `mise run setup` の中で呼ぶ。無ければ何もしない。
+
+### ずれの点検
+
+```sh
+mise run doctor     # または ~/dotfiles/bin/doctor
+```
+
+読み取りだけで、次を調べる。問題が無ければ何も出さず終了コード 0、あれば「項目: 内容」を出して 1。
+
+| 項目 | 見るもの |
+|---|---|
+| 未コミット・ブランチ・origin | 未コミットの変更、main 以外のブランチ、push していないコミット、取り込んでいないコミット、7日以上の取り込み忘れ |
+| リンク | 欠け、向きの違い、リンクのはずの場所にある実ファイル |
+| brew不足・brew宣言外 | Brewfile にあるのに入っていないもの、入っているのにどの Brewfile にも無いもの（版は見ない） |
+| mise不足 | 設定にあるのに入っていない道具 |
+| 常駐 | ほかの機の `services.txt` にだけある launchd のラベルが、この機で動いていないか |
+
+直し方: リンクは `mise run setup`。「brew宣言外」は Brewfile に書き足すか、要らなければ手で外す。
+`bin/link --missing-only` は、何も無い場所にだけリンクを張る（毎日の自動実行用。既にあるものには触らない）。
+
+## インストーラが書き換える行
+
+`.zshrc` と `.zprofile` には、Kiro CLI・Hermes Agent・grok のインストーラが足した行がそのまま入っている
+（どれも `~/.local/bin` などを PATH に足すだけで、道具が入っていない機でもシェルの起動は壊れない）。
+本体は brew でも mise でも管理していない。Kiro CLI は https://kiro.dev から入れる（コマンド名は `kiro-cli`）。
+
+インストーラは、リンクの先にあるこのリポジトリのファイルを直接書き換える。書き換えられたら
+`mise run doctor` が「未コミット」として出すので、内容を見てコミットする。
 
 ## Spec Kit
 
@@ -57,16 +98,15 @@ specify init --here --integration claude   # .specify/ と .claude/skills/specki
 
 ## Layout
 
-| Path | Applied to |
+Which file is linked where is listed in `links.txt` (all machines) and
+`hosts/<name>/links.txt` (one machine). Those files are the source of truth.
+
+| Path | What |
 |---|---|
-| `ghostty/config` | `~/.config/ghostty/config` |
-| `herdr/config.toml` | `~/.config/herdr/config.toml` |
-| `mise/config.toml` | `~/.config/mise/config.toml` |
-| `.zshrc` / `.zprofile` | `~/.zshrc` / `~/.zprofile` |
-| `.tmux.conf` / `.gitconfig` | `~/.tmux.conf` / `~/.gitconfig` |
-| `zed/settings.json` | `~/.config/zed/settings.json` |
-| `claude/statusline-ccusage.sh` | `~/.claude/statusline-ccusage.sh` |
-| `claude/ccusage.json` | `~/.claude/ccusage.json` |
+| `links.txt`, `Brewfile` | Links and Homebrew packages for every machine |
+| `hosts/mbp/`, `hosts/mini/` | Links, Homebrew packages and mise pins for one machine |
+| `bin/setup`, `bin/link`, `bin/doctor` | What `mise run setup` / `mise run doctor` run |
+| `mise/config.toml` | mise tools and the tasks above |
 
 `~/.claude/settings.json` is not symlinked (Claude Code rewrites it); `mise run setup`
 merges the `statusLine` key into it only when absent.

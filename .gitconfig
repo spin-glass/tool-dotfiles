@@ -6,3 +6,6 @@
 	clean = git-lfs clean -- %f
 	smudge = git-lfs smudge -- %f
 	process = git-lfs filter-process
+# この機だけの設定（リポジトリには入れない）。gh auth setup-git が足す credential の設定などはここへ
+[include]
+	path = ~/.gitconfig.local
