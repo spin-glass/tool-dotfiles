@@ -66,11 +66,12 @@ mise run doctor     # または ~/dotfiles/bin/doctor
 |---|---|
 | 未コミット・ブランチ・origin | 未コミットの変更、main 以外のブランチ、push していないコミット、取り込んでいないコミット、7日以上の取り込み忘れ |
 | リンク | 欠け、向きの違い、リンクのはずの場所にある実ファイル |
-| brew不足・brew宣言外 | Brewfile にあるのに入っていないもの、入っているのにどの Brewfile にも無いもの（版は見ない） |
+| brew不足・brew宣言外 | Brewfile にあるのに入っていないもの、入っているのにどの Brewfile にも無いもの（版は見ない）。Homebrew から定義が消えた formula も、自分で入れたものなら宣言外に数える |
 | mise不足 | 設定にあるのに入っていない道具 |
 | 常駐 | ほかの機の `services.txt` にだけある launchd のラベルが、この機で動いていないか |
 
 直し方: リンクは `mise run setup`。「brew宣言外」は Brewfile に書き足すか、要らなければ手で外す。
+Brewfile に書けないまま残すもの（Homebrew から定義が消えた formula など）は、理由を添えて `hosts/<名札>/brew-keep.txt` に書くと指摘から外れる。
 `bin/link --missing-only` は、何も無い場所にだけリンクを張る（毎日の自動実行用。既にあるものには触らない）。
 
 ## インストーラが書き換える行
