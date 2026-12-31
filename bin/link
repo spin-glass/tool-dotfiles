@@ -1,0 +1,30 @@
+#!/bin/bash
+# links.txt のとおりにリンクを張る。何度流してもよい。
+#   引数なし        正しいリンクはそのまま。違う向きのリンクは張り直し、実ファイルは .bak.<日時> に退避して置き換える
+#   --missing-only  何も無い場所にだけ張る。既にあるものには触らない（毎日の自動実行用）
+set -u
+. "$(dirname "$0")/lib.sh"
+load_host || exit $?
+
+mode="${1:-}"
+ts="$(date +%Y%m%d_%H%M%S)"
+tab="$(printf '\t')"
+
+manifest | while IFS="$tab" read -r src dst; do
+  if [ ! -e "$src" ]; then
+    echo "元が無いので飛ばした: $src" >&2
+    continue
+  fi
+  if [ -L "$dst" ]; then
+    [ "$(readlink "$dst")" = "$src" ] && continue
+    [ "$mode" = "--missing-only" ] && continue
+    rm "$dst"
+  elif [ -e "$dst" ]; then
+    [ "$mode" = "--missing-only" ] && continue
+    mv "$dst" "$dst.bak.$ts"
+    echo "退避: $dst → $dst.bak.$ts"
+  fi
+  mkdir -p "$(dirname "$dst")"
+  ln -s "$src" "$dst"
+  echo "リンク: $dst → $src"
+done

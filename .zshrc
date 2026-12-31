@@ -44,6 +44,9 @@ add-zsh-hook chpwd _set_tab_title
 eval "$(starship init zsh)"
 eval "$(direnv hook zsh)"
 
+# この機だけの設定（リポジトリには入れない）
+[ -f "$HOME/.zshrc.local" ] && source "$HOME/.zshrc.local"
+
 # The following lines have been added by Docker Desktop to enable Docker CLI completions.
 fpath=(/Users/toshi/.docker/completions $fpath)
 autoload -Uz compinit
