@@ -1,0 +1,20 @@
+# どの機にも張るリンク（mise の dotfiles 機能）。"先" = { source = "元（このリポジトリからの相対）" }
+# この機だけのリンクは mise.<名札>.toml に書く。張る・点検するのは bin/link・bin/doctor。
+#
+# ~/.config/mise/config.toml（全体の設定）には [dotfiles] を書かない。mise は毎日自動で版が上がるので、
+# この機能の仕様が変わっても、リンクの処理だけが止まり、道具の起動には響かないようにしておく。
+[dotfiles]
+"~/.config/ghostty/config" = { source = "ghostty/config", mode = "symlink" }
+"~/.config/herdr/config.toml" = { source = "herdr/config.toml", mode = "symlink" }
+"~/.config/mise/config.toml" = { source = "mise/config.toml", mode = "symlink" }
+"~/.config/starship.toml" = { source = "starship/starship.toml", mode = "symlink" }
+"~/.zshrc" = { source = ".zshrc", mode = "symlink" }
+"~/.zprofile" = { source = ".zprofile", mode = "symlink" }
+"~/.tmux.conf" = { source = ".tmux.conf", mode = "symlink" }
+"~/.gitconfig" = { source = ".gitconfig", mode = "symlink" }
+"~/.config/zed/settings.json" = { source = "zed/settings.json", mode = "symlink" }
+# VS Code は GUI で設定を変えると settings.json を書き戻すが、symlink は辿った先に
+# 書かれるので dotfiles 側が更新される（実体が置き換わることはない）
+"~/Library/Application Support/Code/User/settings.json" = { source = "vscode/settings.json", mode = "symlink" }
+"~/.claude/statusline-ccusage.sh" = { source = "claude/statusline-ccusage.sh", mode = "symlink" }
+"~/.claude/ccusage.json" = { source = "claude/ccusage.json", mode = "symlink" }

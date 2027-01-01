@@ -1,30 +1,39 @@
 #!/bin/bash
-# links.txt のとおりにリンクを張る。何度流してもよい。
-#   引数なし        正しいリンクはそのまま。違う向きのリンクは張り直し、実ファイルは .bak.<日時> に退避して置き換える
+# mise.toml・mise.<名札>.toml の [dotfiles] のとおりにリンクを張る。何度流してもよい。
+#   引数なし        正しいリンクはそのまま。違う向きのリンクは張り直し、
+#                   実ファイルは ~/.local/state/mise/dotfiles-backups/<日時>/ に退避して置き換える
 #   --missing-only  何も無い場所にだけ張る。既にあるものには触らない（毎日の自動実行用）
 set -u
 . "$(dirname "$0")/lib.sh"
 load_host || exit $?
 
 mode="${1:-}"
-ts="$(date +%Y%m%d_%H%M%S)"
 tab="$(printf '\t')"
+rc=0
 
-manifest | while IFS="$tab" read -r src dst; do
-  if [ ! -e "$src" ]; then
-    echo "元が無いので飛ばした: $src" >&2
-    continue
+for root in $(roots); do
+  [ -f "$root/mise.toml" ] || continue
+  # 信頼を登録しておく。無いと、このフォルダの中で端末以外から呼んだ mise がエラーになる
+  "$MISE" trust --quiet "$root/mise.toml" || rc=1
+  # 張る先だけを選んで渡す。mise にまとめて任せると、元が1つ無いだけで全部が止まり、
+  # 向きの違うリンクは確認なしで張り替わる
+  targets=()
+  while IFS="$tab" read -r state src dst; do
+    case "$state" in
+      error)
+        echo "$(basename "$root"): $src" >&2
+        rc=1
+        ;;
+      source_missing) echo "元が無いので飛ばした: $src" >&2 ;;
+      missing) targets+=("$dst") ;;
+      differs) [ "$mode" = "--missing-only" ] || targets+=("$dst") ;;
+    esac
+  done < <(link_states "$root")
+  [ "${#targets[@]}" -gt 0 ] || continue
+  if [ "$mode" = "--missing-only" ]; then
+    mise_dot "$root" apply --yes "${targets[@]}" || rc=1
+  else
+    mise_dot "$root" apply --yes --force "${targets[@]}" || rc=1
   fi
-  if [ -L "$dst" ]; then
-    [ "$(readlink "$dst")" = "$src" ] && continue
-    [ "$mode" = "--missing-only" ] && continue
-    rm "$dst"
-  elif [ -e "$dst" ]; then
-    [ "$mode" = "--missing-only" ] && continue
-    mv "$dst" "$dst.bak.$ts"
-    echo "退避: $dst → $dst.bak.$ts"
-  fi
-  mkdir -p "$(dirname "$dst")"
-  ln -s "$src" "$dst"
-  echo "リンク: $dst → $src"
 done
+exit "$rc"

@@ -27,8 +27,9 @@ mise install                             # dev tools incl. herdr from mise/confi
 exec zsh
 ```
 
-`mise run setup` creates symlinks idempotently. Existing real files are backed
-up as `*.bak.<timestamp>` before linking. It also installs herdr plugins
+`mise run setup` creates symlinks idempotently, using mise's
+[dotfiles](https://mise.jdx.dev/dotfiles.html) feature. Existing real files are
+moved to `~/.local/state/mise/dotfiles-backups/<timestamp>/` before linking. It also installs herdr plugins
 (reviewr, pluck) when `herdr` is on PATH — rerun it once after `mise install`
 on a fresh machine.
 
@@ -43,15 +44,17 @@ it — no separate `brew trust` step.
 
 - **名札**: 各機に `~/.config/dotfiles/host` を1回だけ置く（中身は `mbp` か `mini`）。
   ホスト名では見分けない。名札が無いと `mise run setup` と `mise run doctor` は止まり、作り方を1行出す。
-- **リンク**: `links.txt`（共通）と `hosts/<名札>/links.txt`（機別）に「元 先」を書く。
-  `mise run setup` がそのとおりに張る。
+- **リンク**: `mise.toml`（共通）と `mise.<名札>.toml`（機別）の `[dotfiles]` に
+  `"先" = { source = "元", mode = "symlink" }` を1行書く。`mise run setup` がそのとおりに張る。
+  mise に任せるのはリンクだけ。Homebrew は下の Brewfile、常駐と毎日の取り込みは tool-mac-update が受け持ち、
+  `mise bootstrap` は使わない（版の固定ができず、今ある常駐を引き取れないため）。
 - **Homebrew**: `Brewfile`（共通）と `hosts/<名札>/Brewfile`（機別）には「何が入っているか」だけを書く。
   版上げと固定（pin）は tool-mac-update の設定が正本なので、`pin: true` は書かない。
   既に使っている機で入れるときは `brew bundle install --no-upgrade --file <Brewfile>`（付けないと版上げもする）。
 - **この機だけの設定**: `~/.zshrc.local` と `~/.gitconfig.local` があれば読む（リポジトリには入れない）。
   `gh auth setup-git` が足す credential の設定は `~/.gitconfig.local` に置く。
 - **公開できない設定**: `~/dotfiles-private`（非公開リポジトリ）があれば、同じ形の
-  `links.txt`・`hosts/<名札>/links.txt`・`Brewfile`・`hosts/<名札>/services.txt` を重ねて読み、
+  `mise.toml`・`mise.<名札>.toml`・`Brewfile`・`hosts/<名札>/services.txt` を重ねて読み、
   `setup.sh` があれば `mise run setup` の中で呼ぶ。無ければ何もしない。
 
 ### ずれの点検
@@ -65,7 +68,7 @@ mise run doctor     # または ~/dotfiles/bin/doctor
 | 項目 | 見るもの |
 |---|---|
 | 未コミット・ブランチ・origin | 未コミットの変更、main 以外のブランチ、push していないコミット、取り込んでいないコミット、7日以上の取り込み忘れ |
-| リンク | 欠け、向きの違い、リンクのはずの場所にある実ファイル |
+| リンク | 欠け、向きの違い、リンクのはずの場所にある実ファイル、mise が宣言を読めていないこと |
 | brew不足・brew宣言外 | Brewfile にあるのに入っていないもの、入っているのにどの Brewfile にも無いもの（版は見ない）。Homebrew から定義が消えた formula も、自分で入れたものなら宣言外に数える |
 | mise不足 | 設定にあるのに入っていない道具 |
 | 常駐 | ほかの機の `services.txt` にだけある launchd のラベルが、この機で動いていないか |
@@ -99,13 +102,14 @@ specify init --here --integration claude   # .specify/ と .claude/skills/specki
 
 ## Layout
 
-Which file is linked where is listed in `links.txt` (all machines) and
-`hosts/<name>/links.txt` (one machine). Those files are the source of truth.
+Which file is linked where is listed in `mise.toml` (all machines) and
+`mise.<name>.toml` (one machine). Those files are the source of truth.
 
 | Path | What |
 |---|---|
-| `links.txt`, `Brewfile` | Links and Homebrew packages for every machine |
-| `hosts/mbp/`, `hosts/mini/` | Links, Homebrew packages and mise pins for one machine |
+| `mise.toml`, `Brewfile` | Links and Homebrew packages for every machine |
+| `mise.mbp.toml`, `mise.mini.toml` | Links for one machine |
+| `hosts/mbp/`, `hosts/mini/` | Homebrew packages and mise pins for one machine |
 | `bin/setup`, `bin/link`, `bin/doctor` | What `mise run setup` / `mise run doctor` run |
 | `mise/config.toml` | mise tools and the tasks above |
 
