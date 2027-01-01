@@ -1,0 +1,3 @@
+# Mac mini（常時起動）だけに張るリンク（mise -E mini で読む）
+[dotfiles]
+"~/.config/mise/config.local.toml" = { source = "hosts/mini/mise.local.toml", mode = "symlink" }

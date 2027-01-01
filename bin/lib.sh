@@ -29,18 +29,39 @@ roots() {
   if [ -d "$DOTFILES_OVERLAY" ]; then echo "$DOTFILES_OVERLAY"; fi
 }
 
-# リンクの一覧を「元<TAB>先」で出す。各ルートの links.txt（共通）→ hosts/<名札>/links.txt（機別）の順。
-# links.txt の書式: 「元（ルートからの相対）  先（~ はホーム）」。先は空白を含んでよい。# で始まる行は注釈。
-manifest() {
-  local root f src dst
-  roots | while read -r root; do
-    for f in "$root/links.txt" "$root/hosts/$HOST/links.txt"; do
-      [ -f "$f" ] || continue
-      while read -r src dst; do
-        case "$src" in '' | '#'*) continue ;; esac
-        case "$dst" in '~/'*) dst="$HOME/${dst#\~/}" ;; esac
-        printf '%s\t%s\n' "$root/$src" "$dst"
-      done < "$f"
-    done
-  done
+# リンクの宣言は各ルートの mise.toml（共通）と mise.<名札>.toml（機別）の [dotfiles]。
+# 張るのも調べるのも mise に任せる。launchd から呼ばれても見つかるよう、PATH に無ければ Homebrew の場所を見る。
+MISE="$(command -v mise || echo /opt/homebrew/bin/mise)"
+
+# mise_dot <ルート> <mise dotfiles の引数...>
+# 信頼していない設定は読まれずエラーになるので、このルートの設定だけを、この呼び出しの間だけ信頼する。
+mise_dot() {
+  local root="$1"
+  shift
+  MISE_TRUSTED_CONFIG_PATHS="$root" "$MISE" -C "$root" -E "$HOST" dotfiles "$@"
+}
+
+# 1つのルートのリンクの状態を「状態<TAB>元<TAB>先」で出す（読み取りだけ）。
+# 状態は applied・missing（何も無い）・differs（向きの違うリンクか実ファイル）・source_missing（元が無い）。
+# 調べられなかったときは「error<TAB>理由」を出す。mise の仕様が変わって宣言が読まれなくなると
+# 「ずれ無し」に見えてしまうので、読まれた数が宣言より少ないときも error にする。
+link_states() {
+  local root="$1" json want
+  if ! json="$(mise_dot "$root" status --json 2>/dev/null)"; then
+    printf 'error\t%s\n' "mise で調べられない（$(mise_dot "$root" status --json 2>&1 >/dev/null | head -1)）"
+    return
+  fi
+  want="$(cat "$root/mise.toml" "$root/mise.$HOST.toml" 2>/dev/null | grep -oE '^"[^"]+"' | sort -u | wc -l | tr -d ' ')"
+  printf '%s' "$json" | /usr/bin/python3 -c '
+import json, os, sys
+want = int(sys.argv[1])
+try:
+    rows = [(f["state"], os.path.expanduser(f["source"]), os.path.expanduser(f["target"])) for f in json.load(sys.stdin)["files"]]
+except (ValueError, KeyError, TypeError) as e:
+    sys.exit(print(f"error\tmise の出力を読めない（{type(e).__name__}: {e}）"))
+for r in rows:
+    print(*r, sep="\t")
+if len(rows) < want:
+    print(f"error\t宣言 {want} 件のうち {len(rows)} 件しか mise が読んでいない")
+' "$want"
 }

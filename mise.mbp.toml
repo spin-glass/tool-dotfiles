@@ -1,0 +1,3 @@
+# MacBook Pro（開発機）だけに張るリンク（mise -E mbp で読む）
+[dotfiles]
+"~/.config/mise/config.local.toml" = { source = "hosts/mbp/mise.local.toml", mode = "symlink" }

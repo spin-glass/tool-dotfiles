@@ -52,17 +52,24 @@ for root in $(roots); do
 done
 
 # --- 2. リンク：欠け、向き、リンクのはずの場所にある実ファイル
-while IFS="$tab" read -r src dst; do
-  if [ ! -e "$src" ]; then
-    say "リンク" "元が無い: $src"
-  elif [ -L "$dst" ]; then
-    [ "$(readlink "$dst")" = "$src" ] || say "リンク" "向きが違う: $dst → $(readlink "$dst")"
-  elif [ -e "$dst" ]; then
-    say "リンク" "リンクのはずが実ファイル: $dst"
-  else
-    say "リンク" "無い: $dst"
-  fi
-done < <(manifest)
+for root in $(roots); do
+  [ -f "$root/mise.toml" ] || continue
+  while IFS="$tab" read -r state src dst; do
+    case "$state" in
+      applied) ;;
+      error) say "リンク" "$(basename "$root"): $src" ;;
+      source_missing) say "リンク" "元が無い: $src" ;;
+      missing) say "リンク" "無い: $dst" ;;
+      *)
+        if [ -L "$dst" ]; then
+          say "リンク" "向きが違う: $dst → $(readlink "$dst")"
+        else
+          say "リンク" "リンクのはずが実ファイル: $dst"
+        fi
+        ;;
+    esac
+  done < <(link_states "$root")
+done
 
 # --- 3. Homebrew：Brewfile にあるのに入っていないもの、入っているのにどの Brewfile にも無いもの
 # 版は見ない（版上げは別の仕組みの担当）。入れることも消すこともしない。
